@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PixelPress — Image Optimizer</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- ── NOISE TEXTURE OVERLAY ── -->
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <!-- ── HEADER ── -->
+  <header class="site-header">
+    <a href="#" class="logo">Pixel<span>Press</span><span class="badge-beta">BETA</span></a>
+    <nav class="nav-links">
+      <a href="#tool">Optimize</a>
+      <a href="#features">Features</a>
+      <a href="#compare">Compare</a>
+    </nav>
+  </header>
+
+  <!-- ── HERO ── -->
+  <section class="hero" id="home">
+    <div class="hero-tag">⚡ Free &amp; Runs in your browser</div>
+    <h1>Compress Images<br/><em>Without Regret.</em></h1>
+    <p>Drop your images, set quality, pick a format. We'll shrink them fast — no uploads to servers, no quality surprises.</p>
+  </section>
+
+  <!-- ── STATS ROW ── -->
+  <div class="stats-row">
+    <div class="stat">
+      <span class="stat-num" id="filesProcessed">0</span>
+      <span class="stat-label">Files processed</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num" id="totalSaved">0 KB</span>
+      <span class="stat-label">Bytes saved</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num" id="avgRatio">—</span>
+      <span class="stat-label">Avg. reduction</span>
+    </div>
+  </div>
+
+  <!-- ── TOOL SECTION ── -->
+  <section class="tool-section" id="tool">
+    <div class="container-xl">
+      <div class="row g-4">
+
+        <!-- SETTINGS PANEL -->
+        <div class="col-lg-4">
+          <div class="settings-panel">
+            <div class="panel-title">Optimization Settings</div>
+
+            <div class="range-group">
+              <div class="range-label">
+                <span>Quality</span>
+                <span id="qualityVal">80%</span>
+              </div>
+              <input type="range" id="quality" min="10" max="100" value="80"
+                     oninput="document.getElementById('qualityVal').textContent=this.value+'%'"/>
+            </div>
+
+            <div class="range-group">
+              <div class="range-label">
+                <span>Max Width (px)</span>
+                <span id="widthVal">1920</span>
+              </div>
+              <input type="range" id="maxWidth" min="320" max="4096" value="1920" step="64"
+                     oninput="document.getElementById('widthVal').textContent=this.value"/>
+            </div>
+
+            <div class="mb-3">
+              <div class="range-label" style="margin-bottom:.8rem">
+                <span>Output Format</span>
+              </div>
+              <div class="format-chips" id="formatChips">
+                <button class="chip active" data-fmt="image/jpeg">JPEG</button>
+                <button class="chip" data-fmt="image/webp">WebP</button>
+                <button class="chip" data-fmt="image/png">PNG</button>
+              </div>
+            </div>
+
+            <label class="toggle-row">
+              <span>Strip EXIF metadata</span>
+              <label class="toggle">
+                <input type="checkbox" id="stripExif" checked/>
+                <span class="toggle-slider"></span>
+              </label>
+            </label>
+            <label class="toggle-row">
+              <span>Progressive JPEG</span>
+              <label class="toggle">
+                <input type="checkbox" id="progressive"/>
+                <span class="toggle-slider"></span>
+              </label>
+            </label>
+            <label class="toggle-row">
+              <span>Preserve aspect ratio</span>
+              <label class="toggle">
+                <input type="checkbox" id="keepAspect" checked/>
+                <span class="toggle-slider"></span>
+              </label>
+            </label>
+          </div>
+
+          <!-- FORMAT INFO -->
+          <div class="settings-panel format-guide">
+            <div class="panel-title">Format Guide</div>
+            <p><span class="fmt-jpeg">JPEG</span> — Best for photos. Lossy, smallest file.</p>
+            <p><span class="fmt-webp">WebP</span> — Modern. 30% smaller than JPEG with similar quality.</p>
+            <p><span class="fmt-png">PNG</span> — Lossless. Best for logos &amp; transparency.</p>
+          </div>
+        </div>
+
+        <!-- DROP ZONE + FILE LIST -->
+        <div class="col-lg-8">
+
+          <!-- Drop zone -->
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" accept="image/*" multiple/>
+            <div class="drop-icon">🖼️</div>
+            <div class="drop-title">Drop images here</div>
+            <p class="drop-sub mt-1">or <span>browse your files</span> — JPG, PNG, WebP, GIF, BMP</p>
+            <p class="drop-sub mt-2 drop-privacy">Works 100% client-side. Your images never leave your device.</p>
+          </div>
+
+          <!-- File list -->
+          <div class="file-list" id="fileList"></div>
+
+          <!-- Results summary -->
+          <div class="results-summary" id="resultsSummary">
+            <div class="panel-title">Optimization Summary</div>
+            <div class="results-grid">
+              <div class="result-card">
+                <span class="result-val green" id="rFiles">0</span>
+                <span class="result-card-label">Files done</span>
+              </div>
+              <div class="result-card">
+                <span class="result-val blue" id="rOriginal">0 KB</span>
+                <span class="result-card-label">Original size</span>
+              </div>
+              <div class="result-card">
+                <span class="result-val green" id="rOptimized">0 KB</span>
+                <span class="result-card-label">Optimized size</span>
+              </div>
+              <div class="result-card">
+                <span class="result-val pink" id="rSaved">0%</span>
+                <span class="result-card-label">Space saved</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action buttons -->
+          <div class="action-bar" id="actionBar">
+            <button class="btn-primary-custom" id="optimizeBtn" onclick="optimizeAll()" disabled>
+              <span class="btn-text">⚡ Optimize All</span>
+            </button>
+            <button class="btn-ghost" id="downloadBtn" onclick="downloadAll()">
+              ⬇ Download All
+            </button>
+            <button class="btn-ghost" onclick="clearAll()">✕ Clear</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FEATURES ── -->
+  <section class="features-section" id="features">
+    <div class="container-xl">
+      <div class="section-label">What's inside</div>
+      <div class="section-heading">Everything you need.<br/>Nothing you don't.</div>
+      <div class="feature-grid">
+        <div class="feature-cell">
+          <span class="feature-icon">🔒</span>
+          <div class="feature-name">100% Private</div>
+          <p class="feature-desc">All processing happens in your browser. Zero server uploads. Your images stay yours.</p>
+        </div>
+        <div class="feature-cell">
+          <span class="feature-icon">⚡</span>
+          <div class="feature-name">Blazing Fast</div>
+          <p class="feature-desc">Canvas API and Web Workers make optimization instant — even for batches of 50+ images.</p>
+        </div>
+        <div class="feature-cell">
+          <span class="feature-icon">🎛️</span>
+          <div class="feature-name">Full Control</div>
+          <p class="feature-desc">Adjust quality, resize, strip metadata, and pick output format per session.</p>
+        </div>
+        <div class="feature-cell">
+          <span class="feature-icon">📦</span>
+          <div class="feature-name">Batch Export</div>
+          <p class="feature-desc">Optimize dozens of images at once and download them all with a single click.</p>
+        </div>
+        <div class="feature-cell">
+          <span class="feature-icon">🌐</span>
+          <div class="feature-name">WebP Support</div>
+          <p class="feature-desc">Convert any image to modern WebP format for up to 34% better compression.</p>
+        </div>
+        <div class="feature-cell">
+          <span class="feature-icon">📐</span>
+          <div class="feature-name">Smart Resize</div>
+          <p class="feature-desc">Cap max dimensions while preserving your original aspect ratio perfectly.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── COMPARISON ── -->
+  <section class="comparison-section" id="compare">
+    <div class="container-xl">
+      <div class="section-label">Format comparison</div>
+      <div class="section-heading">Pick the right format.</div>
+
+      <div class="compare-bar">
+        <div class="compare-label"><b>WebP</b><span>Best overall — 30–50% smaller than JPEG</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:95%;background:linear-gradient(90deg,var(--accent2),var(--accent))"></div></div>
+      </div>
+      <div class="compare-bar">
+        <div class="compare-label"><b>JPEG (optimized)</b><span>Excellent for photos, broad compatibility</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:78%;background:var(--accent)"></div></div>
+      </div>
+      <div class="compare-bar">
+        <div class="compare-label"><b>PNG (optimized)</b><span>Lossless, ideal for transparency</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:55%;background:var(--accent3)"></div></div>
+      </div>
+      <div class="compare-bar">
+        <div class="compare-label"><b>JPEG (unoptimized)</b><span>Baseline — no optimization applied</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:35%;background:var(--muted)"></div></div>
+      </div>
+      <p class="compare-note">* Bar represents compression efficiency. Higher = smaller file size at equivalent quality.</p>
+    </div>
+  </section>
+
+  <!-- ── FOOTER ── -->
+  <footer class="site-footer">
+    <p>© 2026 PixelPress — Built with ❤️ &amp; Canvas API</p>
+    <p>No servers. No tracking. <a href="#">Open source.</a></p>
+  </footer>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Custom JS -->
+  <script src="app.js"></script>
+</body>
+</html>
